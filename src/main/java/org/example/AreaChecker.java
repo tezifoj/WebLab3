@@ -7,24 +7,23 @@ public class AreaChecker {
 
     private AreaChecker() {}
 
-    public static boolean isHit(int xInt, BigDecimal y, BigDecimal r) {
-        BigDecimal x = BigDecimal.valueOf(xInt);
+    public static boolean isHit(BigDecimal x, BigDecimal y, BigDecimal r) {
         int xs = x.signum();
         int ys = y.signum();
 
-        // I четверть: прямоугольник 0 <= x <= R, 0 <= y <= R/2
+        // I четверть: четверть круга x^2 + y^2 <= R^2
         if (xs >= 0 && ys >= 0) {
-            return x.compareTo(r) <= 0 && y.multiply(TWO).compareTo(r) <= 0;
-        }
-        // II четверть: треугольник y <= x/2 + R/2 && 2y <= x + R
-        if (xs <= 0 && ys >= 0) {
-            return y.multiply(TWO).compareTo(x.add(r)) <= 0;
-        }
-        // III четверть: четверть круга x2 + y2 <= R2
-        if (xs <= 0 && ys <= 0) {
             return x.multiply(x).add(y.multiply(y)).compareTo(r.multiply(r)) <= 0;
         }
-        // IV четверть -- области нет
+        // II четверть: прямоугольник -R <= x <= 0, 0 <= y <= R
+        if (xs <= 0 && ys >= 0) {
+            return x.compareTo(r.negate()) >= 0 && y.compareTo(r) <= 0;
+        }
+        // IV четверть: треугольник x - y <= R/2, то есть 2(x - y) <= R
+        if (xs >= 0 && ys <= 0) {
+            return x.subtract(y).multiply(TWO).compareTo(r) <= 0;
+        }
+        // III четверть -- области нет
         return false;
     }
 }
