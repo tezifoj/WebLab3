@@ -127,11 +127,13 @@ function coordinateAxis() {
 
 }
 
-const MIN_Y = -5;
-const MAX_Y = 3;
-const ALLOWED_X = [-3, -2, -1, 0, 1, 2, 3, 4, 5];
-const MAX_R = 3;
-const ALLOWED_R = [1, 1.5, 2, 2.5, 3];
+const MIN_X = -2;
+const MAX_X = 2;
+const MIN_Y = -3;
+const MAX_Y = 5;
+const ALLOWED_X = [-2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2];
+const ALLOWED_R = [1, 2, 3, 4, 5];
+const CTX_PATH = document.body.dataset.ctx || "";
 
 function getScale() {
     return 32;
@@ -151,6 +153,15 @@ function toPx(x, y) {
     };
 }
 
+function toCoords(px, py) {
+    const center = toPx(0, 0);
+    const scale = getScale();
+    return {
+        x: (px - center.px) / scale,
+        y: (center.py - py) / scale,
+    };
+}
+
 function drawArea(R) {
     const canvas = document.getElementById("canvas");
     const ctx = canvas.getContext("2d");
@@ -159,32 +170,29 @@ function drawArea(R) {
 
     ctx.fillStyle = "rgba(79, 152, 255, 0.5)";
 
-    // I четверть
-    const top = toPx(0, R / 2);
-    ctx.fillRect(top.px, top.py, R * scale, (R / 2) * scale);
+    ctx.beginPath();
+    ctx.moveTo(center.px, center.py);
+    ctx.arc(center.px, center.py, R * scale, -Math.PI / 2, 0, false);
+    ctx.closePath();
+    ctx.fill();
 
-    // II четверть
-    const a = toPx(-R, 0);
-    const b = toPx(0, R / 2);
+    const corner = toPx(-R, R);
+    ctx.fillRect(corner.px, corner.py, R * scale, R * scale);
+
+    const a = toPx(R / 2, 0);
+    const b = toPx(0, -R / 2);
     ctx.beginPath();
     ctx.moveTo(center.px, center.py);
     ctx.lineTo(a.px, a.py);
     ctx.lineTo(b.px, b.py);
     ctx.closePath();
     ctx.fill();
-
-    // III четверть
-    ctx.beginPath();
-    ctx.moveTo(center.px, center.py);
-    ctx.arc(center.px, center.py, R * scale, Math.PI / 2, Math.PI, false);
-    ctx.closePath();
-    ctx.fill();
 }
 
 function isHit(x, y, R) {
-    if (x >= 0 && x <= R && y >= 0 && y <= (R / 2)) return true;
-    if (x <= 0 && y >= 0 && 2 * y <= x + R) return true;
-    if (x <= 0 && y <= 0 && x * x + y * y <= R * R) return true;
+    if (x >= 0 && y >= 0 && x * x + y * y <= R * R) return true;
+    if (x <= 0 && y >= 0 && x >= -R && y <= R) return true;
+    if (x >= 0 && y <= 0 && x - y <= R / 2) return true;
     return false;
 }
 
@@ -202,74 +210,11 @@ function drawPoint(x, y, R, hit) {
     ctx.stroke();
 }
 
-const API_URL = "/fcgi-bin/server.jar";
-
-let results = []; // последняя история, полученная от сервера
-
-async function request(method, body) {
-    const options = { method };
-    if (body) {
-        options.headers = { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" };
-        options.body = body;
-    }
-
-    let response;
-    try {
-        response = await fetch(API_URL, options);
-    } catch {
-        throw new Error("Сервер недоступен");
-    }
-
-    let data;
-    try {
-        data = await response.json();
-    } catch {
-        throw new Error(`Некорректный ответ сервера (HTTP ${response.status})`);
-    }
-
-    if (!response.ok) {
-        throw new Error(data.error || `Ошибка HTTP ${response.status}`);
-    }
-    return data;
-}
-
-function applyResults(data) {
-    results = Array.isArray(data.results) ? data.results : [];
-    renderTable();
-    redrawAll();
-}
-
-function renderTable() {
-    const tbody = document.getElementById("results-body");
-    tbody.innerHTML = "";
-
-    [...results].reverse().forEach((p) => {
-        const tr = document.createElement("tr");
-
-        const tdX = document.createElement("td");
-        tdX.textContent = p.x;
-
-        const tdY = document.createElement("td");
-        tdY.textContent = p.y;
-
-        const tdR = document.createElement("td");
-        tdR.textContent = p.r;
-
-        const tdHit = document.createElement("td");
-        tdHit.className = p.hit ? "hit" : "miss";
-        tdHit.textContent = p.hit ? "Попадание" : "Промах";
-
-        const tdTime = document.createElement("td");
-        tdTime.textContent = p.time;
-
-        const tdExec = document.createElement("td");
-        tdExec.textContent = (p.execNanos / 1000).toFixed(1);
-
-        tr.append(tdX, tdY, tdR, tdHit, tdTime, tdExec);
-        tbody.appendChild(tr);
-
-    });
-}
+const results = Array.from(document.querySelectorAll("#results-body tr")).map((tr) => ({
+    x: tr.dataset.x,
+    y: tr.dataset.y,
+    hit: tr.dataset.hit === "true",
+}));
 
 function validateNumberInput(input, min, max) {
     const value = input.value.trim().replace(",", ".");
@@ -288,18 +233,18 @@ function validateNumberInput(input, min, max) {
 
     const num = Number(value);
 
-    if (!Number.isFinite(num) || num < min || num > max) {
+    if (!Number.isFinite(num) || num <= min || num >= max) {
         input.classList.add("invalid");
-        return {value: null, error: `Число от ${min} до ${max}` };
+        return {value: null, error: `Число строго между ${min} и ${max}` };
     }
     input.classList.add("valid");
     return {value: num, error: null };
 }
 
-const rRadios = Array.from(document.querySelectorAll('input[name="r"]'));
+const rBoxes = Array.from(document.querySelectorAll('input[name="r"]'));
 
 function getSelectedR() {
-    const idx = rRadios.findIndex((request) => request.checked);
+    const idx = rBoxes.findIndex((box) => box.checked);
 
     if (idx === -1) {
         return { value: null, error: "Выберите значение" };
@@ -319,24 +264,22 @@ function getSelectedX() {
     return { value, error: null };
 }
 
-let currentR = 1;
+let currentR = null;
 function redrawAll() {
     coordinateAxis();
-    drawArea(currentR);
+    if (currentR !== null) drawArea(currentR);
 
     results.forEach((p) => {
         const x = Number(p.x);
         const y = Number(p.y);
-        const hit = isHit(x, y, currentR);
+        const hit = currentR !== null ? isHit(x, y, currentR) : p.hit;
         drawPoint(x, y, currentR, hit);
     });
 }
 
 const errorMessage = document.getElementById("error-message");
 
-document.getElementById("point").addEventListener("submit", async (event) => {
-    event.preventDefault();
-
+document.getElementById("point").addEventListener("submit", (event) => {
     const yRes = validateNumberInput(yInput, MIN_Y, MAX_Y);
     const xRes = getSelectedX();
     const rRes = getSelectedR();
@@ -348,34 +291,14 @@ document.getElementById("point").addEventListener("submit", async (event) => {
     if (rRes.error !== null) messages.push("R: " + rRes.error);
 
     if (messages.length > 0) {
+        event.preventDefault();
         errorMessage.textContent = messages.join("\n");
         return;
     }
 
     errorMessage.textContent = "";
-
-    const body = new URLSearchParams({
-        x: xRes.value,
-        y: yInput.value.trim().replace(",", "."),
-        r: rRes.value,
-    });
-
-    try {
-        const data = await request("POST", body);
-        currentR = rRes.value;
-        applyResults(data);
-    } catch (e) {
-        errorMessage.textContent = e.message;
-    }
-});
-
-document.getElementById("clear-btn").addEventListener("click", async () => {
-    errorMessage.textContent = "";
-    try {
-        applyResults(await request("DELETE"));
-    } catch (e) {
-        errorMessage.textContent = e.message;
-    }
+    yInput.value = yInput.value.trim().replace(",", ".");
+    // дальше форма уходит GET-запросом на контроллер
 });
 
 document.getElementById("point").addEventListener("input", () => {
@@ -392,21 +315,39 @@ yInput.addEventListener("input", () => {
     validateNumberInput(yInput, MIN_Y, MAX_Y);
 });
 
-rRadios.forEach((radio) => {
-    radio.addEventListener("change", () => {
-        currentR = Number(radio.value);
+rBoxes.forEach((box) => {
+    box.addEventListener("change", () => {
+        if (box.checked) rBoxes.forEach((b) => { if (b !== box) b.checked = false; });
+        currentR = getSelectedR().value;
         redrawAll();
     });
 });
 
+document.getElementById("canvas").addEventListener("click", (event) => {
+    const rRes = getSelectedR();
+    if (rRes.value === null) {
+        errorMessage.textContent = "Невозможно определить координаты: сначала выберите R";
+        return;
+    }
+
+    const canvas = event.currentTarget;
+    const rect = canvas.getBoundingClientRect();
+    const p = toCoords(event.clientX - rect.left, event.clientY - rect.top);
+    const x = Number(p.x.toFixed(3));
+    const y = Number(p.y.toFixed(3));
+
+    if (x < MIN_X || x > MAX_X || y <= MIN_Y || y >= MAX_Y) {
+        errorMessage.textContent =
+            `Точка (${x}; ${y}) вне допустимых значений: X от -2 до 2, Y строго между -3 и 5`;
+        return;
+    }
+
+    const params = new URLSearchParams({ x, y, r: rRes.value });
+    window.location.href = `${CTX_PATH}/controller?${params}`;
+});
+
 setupCanvas();
 redrawAll();
-
-request("GET")
-    .then(applyResults)
-    .catch((e) => {
-        errorMessage.textContent = e.message;
-    });
 
 window.addEventListener("resize", () => {
     setupCanvas();
