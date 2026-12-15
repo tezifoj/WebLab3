@@ -53,6 +53,7 @@ canvas {
     margin-top: 16px;
     background: white;
     display: block;
+    cursor: crosshair;
 }
 
 .form {
@@ -126,16 +127,9 @@ canvas {
     background: #fff0f0;
 }
 
-
 .form__group input[type="text"].valid {
     border-color: #20b020;
     background: #e6fce6;
-}
-
-.form__group input[type="text"]::-webkit-outer-spin-button,
-.form__group input[type="text"]::-webkit-inner-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
 }
 
 .error-message {
@@ -148,13 +142,13 @@ canvas {
     border: 2px solid red;
 }
 
-.radio-group {
+.check-group {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
 }
 
-.radio-group label {
+.check-group label {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -163,20 +157,19 @@ canvas {
     border-radius: 10px;
 }
 
-.radio-group label:hover {
+.check-group label:hover {
     color: #1e90ff;
     background: #f0f8ff;
 }
 
-.radio-group label > input[type="radio"] {
+.check-group label > input[type="checkbox"] {
     margin: 0;
     cursor: pointer;
 }
 
-.radio-group label > input[type="radio"]:checked {
+.check-group label > input[type="checkbox"]:checked {
     accent-color: #1e90ff;
 }
-
 
 .form__actions {
     display: flex;
@@ -186,18 +179,6 @@ canvas {
 .form__actions button {
     flex: 1;
     white-space: nowrap;
-}
-
-.form__clear {
-    padding: 12px 20px;
-    border: none;
-    font-family: serif;
-    border-radius: 10px;
-    background: #80d7ff;
-    color: black;
-    font-size: 22px;
-    cursor: pointer;
-    transition: background 0.2s;
 }
 
 .form__submit {
@@ -212,9 +193,7 @@ canvas {
     transition: background 0.2s;
 }
 
-
-.form__submit:hover,
-.form__clear:hover {
+.form__submit:hover {
     background: #4cc5fc;
 }
 
@@ -244,4 +223,44 @@ canvas {
     background: #80d7ff;
     color: #072736;
     font-family: serif;
+}
+
+/* цвет результата в таблице */
+.results__table .hit {
+    color: #1a8f1a;
+    font-weight: bold;
+}
+
+.results__table .miss {
+    color: #de3131;
+    font-weight: bold;
+}
+
+/* страница результата */
+.results__title {
+    font-family: serif;
+    color: #072736;
+}
+
+.error-message--big {
+    font-size: 20px;
+    padding: 16px;
+    background: #fff0f0;
+    border-radius: 10px;
+}
+
+.back-link {
+    display: inline-block;
+    margin-top: 24px;
+    padding: 12px 20px;
+    border-radius: 10px;
+    background: #80d7ff;
+    color: black;
+    font-family: serif;
+    font-size: 22px;
+    text-decoration: none;
+}
+
+.back-link:hover {
+    background: #4cc5fc;
 }
