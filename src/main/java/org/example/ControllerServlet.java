@@ -13,6 +13,12 @@ public class ControllerServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
+        if (req.getParameter("clear") != null) {
+            ResultsListener.getResults(getServletContext()).clear();
+            resp.sendRedirect(req.getContextPath() + "/controller");
+            return;
+        }
+
         boolean hasPoint = req.getParameter("x") != null
                 || req.getParameter("y") != null
                 || req.getParameter("r") != null;

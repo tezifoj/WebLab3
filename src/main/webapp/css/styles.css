@@ -264,3 +264,24 @@ canvas {
 .back-link:hover {
     background: #4cc5fc;
 }
+
+.form__actions a {
+    flex: 1;
+    white-space: nowrap;
+}
+
+.form__clear {
+    padding: 12px 20px;
+    border-radius: 10px;
+    background: #80d7ff;
+    color: black;
+    font-family: serif;
+    font-size: 22px;
+    text-align: center;
+    text-decoration: none;
+    transition: background 0.2s;
+}
+
+.form__clear:hover {
+    background: #4cc5fc;
+}

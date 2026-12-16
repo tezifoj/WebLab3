@@ -54,6 +54,7 @@
         <div id="error-message" class="error-message"></div>
         <div class="form__actions">
             <button type="submit" class="form__submit">Проверить</button>
+            <a href="${ctx}/controller?clear=1" class="form__clear">Очистить таблицу</a>
         </div>
     </form>
 </main>
